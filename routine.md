@@ -4,8 +4,9 @@
 Opening a chat in this project is my request to read the calendars, Gmail, Drive and SocialPilot
 named below (universal rule 1). This routine overrides universal rules 4, 7 and 33b: it runs
 unattended and puts every decision in the end checklist. It overrides rule 18 for one step only,
-the SocialPilot page read, which is not re-fetched to verify. Rule 33a applies: a run longer than
-three minutes in a Mac-linked session sends the done text.
+the SocialPilot page read, which is not re-fetched to verify. It overrides U-NUDGES a: in a
+Mac-linked session every run texts the day's PDF instead of the done text (see TEXT THE PDF
+under END OF EVERY RUN). Only when no PDF was built does the plain done text go out.
 
 ## When to run
 Any chat opened in this project is a request for the briefing. Run the routine on the
@@ -37,7 +38,7 @@ one-line live re-check offer in the checklist.
 
 ## Tool-call budget
 A turn has a tool-call limit of roughly 50. The whole run is one turn. A normal run should
-use about 37. Every step below names its call cost. Do not add calls the routine does not
+use about 39. Every step below names its call cost. Do not add calls the routine does not
 call for: no exploratory re-reads, no second research passes, no verification reads the
 routine has not asked for. If something fails, note it in the brief and move on rather
 than retrying repeatedly.
@@ -76,10 +77,10 @@ be reached, an offer that needs a yes or no. Everything else belongs in the run 
 7. SocialPilot Pending Review in the built-in browser (2 calls)
 8. Web research (at most 5 calls)
 8b. TV Daily page (1 call)
-9. Write build/brief.md, build and check, look at page 1 (3 calls)
+9. Write build/brief.md, build and check, look at page 1, copy PDF to the Mac (4 calls)
 10. Archive markdown to Drive (1 call)
 11. State-page write (1 call)
-12. present_files, then the chat text, then the checklist widget last (2 calls)
+12. present_files, then the chat text, then text the PDF, then the checklist widget last (3 calls)
 
 ## Loading tools
 Every connector tool is deferred and must be loaded with tool_search before use. Load ONE
@@ -411,7 +412,13 @@ and --print-media-type.
 If the build fails, deliver build/brief.md with present_files instead, say why in the
 critical block, and put "Retry PDF" in the checklist.
 
-Never upload the PDF anywhere. Aaron downloads it from the chat.
+Never upload the PDF anywhere except the one Mac copy used for the text (TEXT THE PDF).
+Aaron still gets it in the chat too.
+
+In a Mac-linked session, right after the build check passes, copy the PDF to the Mac
+(1 call): device_commit_files, stagedPath /mnt/user-data/outputs/$F, devicePath
+/Users/ao/Claude/Daily/$F (folder exists). If that call fails, note it in the run log and
+fall back to the plain done text at the end.
 
 ## ARCHIVE — 1 call
 Write the markdown body to the ARCHIVE folder on Drive (id 1NJByaSJFwRCJWcsYkJg8D1CNnppnMe7R)
@@ -450,6 +457,20 @@ NEVER escape characters when uploading text through create_file. Send literal ch
 3. Chat text: the critical-items block, then the numbered checklist list. Each entry:
    which calendar, the date, and sourcing strength. If there are no new candidates, say
    so plainly and use the checklist for any other live decision instead.
+   In a cloud session, send this chat text with SendUserMessage so it is visible before
+   the text goes out.
+
+3b. TEXT THE PDF — 1 call, Mac-linked sessions only, after steps 2 and 3 are visible and
+   before the widget (the widget waits for an answer, so nothing can follow it). One
+   device_bash call:
+     bash "$HOME/mnt/Claude/Notify/bin/drop.sh" file daily-YYYYMMDD "The Daily, <Weekday Month D>" "$HOME/mnt/Claude/Daily/Overfield-Daily-YYYY-MM-DD.pdf"
+   This replaces the done text; never send both. If the Mac copy failed or no PDF was
+   built, send instead:
+     bash "$HOME/mnt/Claude/Notify/bin/drop.sh" done daily-YYYYMMDD "Daily briefing ready (no PDF)"
+   If the call prints anything other than "dropped", or the Mac cannot be reached, say in
+   one line just before the widget that no text went out.
+   (The state-page write has already run, so the drop result is not logged there; the Mac
+   keeps it in Claude/Notify/log/notify.log.)
 
 4. The ask_user_input_v0 checklist widget is the LAST thing in the response. It holds at
    most 3 questions of at most 4 options each. With more than 12 candidates, put the
